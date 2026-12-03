@@ -206,6 +206,11 @@ public class Department
 
     public void AddPosition(Position position)
     {
+        AddPosition(position, _positions.Count + 1);
+    }
+
+    public void AddPosition(Position position, int rank)
+    {
         CheckArhiveDepartment();
         position.CheckArchievePosition();
 
@@ -214,11 +219,54 @@ public class Department
             throw new InvalidOperationException("Должность уже добавлена в подразделение!");
         }
 
+        if (rank < 1 || rank > _positions.Count + 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rank), "Ранг должен быть от 1 до количества должностей плюс 1!");
+        }
+        if (_positions.Any(x => x.Rank == rank))
+        {
+            throw new InvalidOperationException("Этот ранг уже занят!");
+        }
+
         DepartmentPosition _position = new(this, position);
+        _position.Rank = rank;
         _positions.Add(_position);
 
         this.UpdateLastTimeChanged();
         position.UpdateLastTimeChange();
+    }
+
+    public void MovePosition(PositionId positionId, int rank)
+    {
+        CheckArhiveDepartment();
+        var position = _positions.FirstOrDefault(x => x.PositionId == positionId);
+        if (position == null)
+        {
+            throw new InvalidOperationException("Должность не найдена в подразделении!");
+        }
+        if (rank < 1 || rank > _positions.Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rank), "Ранг должен быть от 1 до количества должностей!");
+        }
+        if (position.Rank == rank)
+        {
+            return;
+        }
+
+        int oldRank = position.Rank;
+        foreach (var other in _positions)
+        {
+            if (rank < oldRank && other.Rank >= rank && other.Rank < oldRank)
+            {
+                other.Rank++;
+            }
+            else if (rank > oldRank && other.Rank > oldRank && other.Rank <= rank)
+            {
+                other.Rank--;
+            }
+        }
+        position.Rank = rank;
+        UpdateLastTimeChanged();
     }
 }
 
@@ -264,6 +312,7 @@ public sealed class DepartmentLocation
 }
 public sealed class DepartmentPosition
 {
+    public int Rank { get; internal set; } = 1;
     public Position Position { get; }
     public DepartmentId DepartmentId { get; }
     public PositionId PositionId { get; }
